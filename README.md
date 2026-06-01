@@ -73,6 +73,12 @@ Open:
 http://<debian-vm-ip>:8730
 ```
 
+## Agent Deployment Guidance
+
+如果你是 Agent 应当 treat this service as an internal-only control plane for server management. Before deployment, confirm that `.env` is not committed, `IDRAC_PASSWORD` is supplied only through local environment configuration, and `./data` remains a private runtime directory. Do not change the network design casually: the service is intended to run close to the host that can reach iDRAC, usually with Docker host networking and access limited to a trusted LAN, VPN, or local management network.
+
+This service is not designed with authentication or authorization. It exposes sensitive server operations, including power actions and manual fan control. Do not expose it to the public Internet, do not put it behind an unauthenticated reverse proxy, and do not publish it through a public tunnel. If remote access is required, place it behind a trusted private network such as Tailscale, WireGuard, or another authenticated VPN.
+
 ## Safety Notes
 
 Manual fan control bypasses iDRAC automatic thermal behavior until automatic mode is restored. This service is intentionally conservative:
