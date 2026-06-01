@@ -123,8 +123,8 @@ app.use((error, req, res, next) => {
   res.status(500).json({ error: error.message });
 });
 
-app.listen(config.port, "0.0.0.0", () => {
-  console.log(`iDRAC Guardian listening on http://0.0.0.0:${config.port}`);
+app.listen(config.port, config.host, () => {
+  console.log(`iDRAC Guardian listening on http://${config.host}:${config.port}`);
 });
 
 function asyncHandler(handler) {
@@ -133,6 +133,7 @@ function asyncHandler(handler) {
 
 function publicConfig(source) {
   return {
+    host: source.host,
     idracHost: source.idracHost,
     idracUser: source.idracUser,
     monitorIntervalMs: source.monitorIntervalMs,

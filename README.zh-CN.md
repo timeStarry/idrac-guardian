@@ -25,7 +25,7 @@ sudo ip link set ens192 up
 sudo ip addr add 169.254.0.3/24 dev ens192
 ```
 
-不要在这块 iDRAC 专用网卡上配置网关或 DNS。
+不要在这块 iDRAC 专用网卡上配置网关或 DNS。如果部署主机运行了 Tailscale，建议将 `HOST` 设置为该主机的 Tailscale IPv4 地址，避免服务监听所有网卡。
 
 ## 配置
 
@@ -42,6 +42,7 @@ cp .env.example .env
 ```text
 IDRAC_HOST=169.254.0.1
 IDRAC_USER=root
+HOST=127.0.0.1
 DATABASE_PATH=/data/idrac-guardian.sqlite
 NIGHT_START_HOUR=23
 NIGHT_END_HOUR=7

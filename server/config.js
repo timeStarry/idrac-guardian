@@ -22,6 +22,7 @@ const boolFromEnv = (name, fallback) => {
 };
 
 export const config = {
+  host: process.env.HOST || "127.0.0.1",
   port: numberFromEnv("PORT", 8730),
   idracHost: process.env.IDRAC_HOST || "169.254.0.1",
   idracUser: process.env.IDRAC_USER || "root",

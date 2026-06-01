@@ -25,7 +25,7 @@ sudo ip link set ens192 up
 sudo ip addr add 169.254.0.3/24 dev ens192
 ```
 
-Do not configure a gateway or DNS server on this iDRAC-only NIC.
+Do not configure a gateway or DNS server on this iDRAC-only NIC. When running on a host that has Tailscale, set `HOST` to that host's Tailscale IPv4 address to avoid listening on every interface.
 
 ## Configuration
 
@@ -42,6 +42,7 @@ Important environment variables:
 ```text
 IDRAC_HOST=169.254.0.1
 IDRAC_USER=root
+HOST=127.0.0.1
 DATABASE_PATH=/data/idrac-guardian.sqlite
 NIGHT_START_HOUR=23
 NIGHT_END_HOUR=7

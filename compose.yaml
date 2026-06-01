@@ -6,8 +6,9 @@ services:
     network_mode: host
     environment:
       TZ: Asia/Shanghai
+      HOST: "${HOST:-127.0.0.1}"
       PORT: "8730"
-      DATABASE_PATH: "/data/idrac-guardian.sqlite"
+      DATABASE_PATH: "${DATABASE_PATH:-/data/idrac-guardian.sqlite}"
       IDRAC_HOST: "169.254.0.1"
       IDRAC_USER: "root"
       IDRAC_PASSWORD: "${IDRAC_PASSWORD}"
