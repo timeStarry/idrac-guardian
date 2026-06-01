@@ -1,29 +1,31 @@
 # iDRAC Guardian
 
-Small local dashboard and guard service for a Dell PowerEdge server reachable through iDRAC/IPMI.
+[English](README.md) | [简体中文](README.zh-CN.md)
+
+iDRAC Guardian is a local dashboard and guard service for Dell PowerEdge servers reachable through iDRAC/IPMI. It monitors key server telemetry, records history, and applies conservative fan-control strategies that return control to iDRAC automatically when safety conditions require it.
 
 ## Features
 
-- Reads chassis power, fan RPM, and temperature sensors through `ipmitool`.
-- Applies manual fan percentage controls using Dell iDRAC raw IPMI commands.
-- Restores iDRAC automatic fan control immediately when temperatures cross safety thresholds or sensor reads fail.
-- During the configured night window, applies a lower fan limit only after several cool samples.
-- Offers an aggressive quiet strategy that holds a lower fan limit until a higher cooling threshold is reached.
-- Records key temperature and fan metrics into SQLite and displays trend charts.
-- Provides a small React dashboard using Base UI primitives.
+- Reads chassis power, fan RPM, temperature, power, PSU, FRU, status sensor, and SEL data through `ipmitool`.
+- Provides a compact React dashboard with overview, thermal, power, hardware, and event pages.
+- Records key temperature, fan, and power metrics into SQLite and renders trend charts.
+- Supports four fan-control modes: system control, night mode, aggressive quiet, and manual control.
+- Applies Dell iDRAC raw IPMI fan percentage commands when a managed mode is active.
+- Restores iDRAC automatic fan control when temperatures cross configured release thresholds or sensor reads fail.
+- Keeps night-mode settings editable from the UI and persists them in SQLite.
 
 ## Network Assumption
 
-The container is expected to run on the Debian VM that has a second NIC attached to the ESXi `iDRAC Network` port group.
+The container is expected to run on a Debian VM that has a second NIC attached to the ESXi `iDRAC Network` port group. In the current tested setup, that NIC reaches the iDRAC OS-to-iDRAC USB NIC at `169.254.0.1`.
 
-The VM should have:
+The VM should have an iDRAC-only interface such as:
 
 ```bash
 sudo ip link set ens192 up
 sudo ip addr add 169.254.0.3/24 dev ens192
 ```
 
-No gateway or DNS should be configured on this iDRAC-only NIC.
+Do not configure a gateway or DNS server on this iDRAC-only NIC.
 
 ## Configuration
 
@@ -55,7 +57,7 @@ COOL_REQUIRED_SAMPLES=10
 MONITOR_INTERVAL_MS=10000
 ```
 
-SQLite data is persisted in `./data` through Docker Compose. Existing deployments can keep the old `DATABASE_PATH` if they want to preserve an existing history database during a project rename.
+SQLite data is persisted in `./data` through Docker Compose. Existing deployments can keep an old `DATABASE_PATH` if they want to preserve an existing history database during a project rename.
 
 ## Run With Docker
 
@@ -75,13 +77,13 @@ http://<debian-vm-ip>:8730
 
 Manual fan control bypasses iDRAC automatic thermal behavior until automatic mode is restored. This service is intentionally conservative:
 
-- Missing temperature readings restore automatic control.
-- `RELEASE_TEMP_C` restores automatic control.
-- `CRITICAL_TEMP_C` restores automatic control.
+- Missing temperature readings restore automatic fan control.
+- Night mode releases to automatic fan control at `RELEASE_TEMP_C`.
+- Aggressive quiet mode releases to automatic fan control immediately at `QUIET_RELEASE_TEMP_C`.
 - Night fan limiting only starts after `COOL_REQUIRED_SAMPLES` consecutive cool readings.
-- Aggressive quiet mode restores automatic control immediately at `QUIET_RELEASE_TEMP_C` and only reapplies the quiet fan limit after `QUIET_RESUME_REQUIRED_SAMPLES` consecutive readings below `QUIET_RESUME_TEMP_C`.
+- Aggressive quiet mode only reapplies its fan limit after `QUIET_RESUME_REQUIRED_SAMPLES` consecutive readings below `QUIET_RESUME_TEMP_C`.
 
-To restore automatic control outside the UI:
+To restore automatic fan control outside the UI:
 
 ```bash
 ipmitool -I lanplus -H 169.254.0.1 -U root -a raw 0x30 0x30 0x01 0x01

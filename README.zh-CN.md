@@ -1,0 +1,90 @@
+# iDRAC Guardian
+
+[English](README.md) | [简体中文](README.zh-CN.md)
+
+iDRAC Guardian 是一个面向 Dell PowerEdge 服务器的本地控制台与守护服务，通过 iDRAC/IPMI 读取服务器状态、记录历史数据，并在需要时执行保守的风扇控制策略。它的基本原则是：可以主动降低噪音，但一旦触发安全条件，就立即把风扇控制权交还给 iDRAC 自动热管理。
+
+## 功能
+
+- 通过 `ipmitool` 读取电源状态、风扇转速、温度、功耗、电源供应、FRU、状态传感器和 SEL 事件。
+- 提供精简的 React 控制台，包含概览、散热、电源、硬件和事件页面。
+- 将关键温度、风扇和功耗指标记录到 SQLite，并展示折线趋势图。
+- 支持四种风扇控制模式：系统控制、夜间模式、激进静音、手动控制。
+- 在受控模式下，通过 Dell iDRAC raw IPMI 命令设置风扇百分比限制。
+- 当温度达到释放阈值或传感器读取失败时，自动恢复 iDRAC 原生风扇控制。
+- 夜间模式参数可在 UI 中编辑，并持久化到 SQLite。
+
+## 网络假设
+
+容器预期运行在一台 Debian VM 上，该 VM 有第二块网卡连接到 ESXi 的 `iDRAC Network` 端口组。在当前验证过的环境中，这块网卡通过 OS-to-iDRAC USB NIC 访问 `169.254.0.1` 上的 iDRAC。
+
+VM 上应配置类似下面的 iDRAC 专用接口：
+
+```bash
+sudo ip link set ens192 up
+sudo ip addr add 169.254.0.3/24 dev ens192
+```
+
+不要在这块 iDRAC 专用网卡上配置网关或 DNS。
+
+## 配置
+
+创建 `.env`：
+
+```bash
+cp .env.example .env
+```
+
+然后编辑 `IDRAC_PASSWORD`。
+
+关键环境变量：
+
+```text
+IDRAC_HOST=169.254.0.1
+IDRAC_USER=root
+DATABASE_PATH=/data/idrac-guardian.sqlite
+NIGHT_START_HOUR=23
+NIGHT_END_HOUR=7
+NIGHT_FAN_PERCENT=20
+QUIET_FAN_PERCENT=15
+QUIET_RELEASE_TEMP_C=70
+QUIET_RESUME_TEMP_C=55
+QUIET_RESUME_REQUIRED_SAMPLES=10
+COOL_ENTRY_TEMP_C=45
+RELEASE_TEMP_C=58
+CRITICAL_TEMP_C=65
+COOL_REQUIRED_SAMPLES=10
+MONITOR_INTERVAL_MS=10000
+```
+
+SQLite 数据会通过 Docker Compose 持久化到 `./data`。如果你是从旧项目名迁移，也可以继续保留原来的 `DATABASE_PATH`，以沿用已有历史数据。
+
+## 使用 Docker 运行
+
+使用 host 网络，让容器能够访问 VM 到 `169.254.0.1` 的路由：
+
+```bash
+docker compose up -d --build
+```
+
+访问：
+
+```text
+http://<debian-vm-ip>:8730
+```
+
+## 安全说明
+
+手动风扇控制会绕过 iDRAC 自动热管理，直到恢复自动模式。本服务的策略刻意保守：
+
+- 温度读数不可用时，恢复 iDRAC 自动风扇控制。
+- 夜间模式达到 `RELEASE_TEMP_C` 时，恢复自动风扇控制。
+- 激进静音模式达到 `QUIET_RELEASE_TEMP_C` 时，立即恢复自动风扇控制。
+- 夜间风扇限制只会在连续 `COOL_REQUIRED_SAMPLES` 次低温读数后启用。
+- 激进静音模式只有在连续 `QUIET_RESUME_REQUIRED_SAMPLES` 次低于 `QUIET_RESUME_TEMP_C` 后，才会重新应用风扇限制。
+
+如果需要在 UI 之外恢复 iDRAC 自动风扇控制：
+
+```bash
+ipmitool -I lanplus -H 169.254.0.1 -U root -a raw 0x30 0x30 0x01 0x01
+```
