@@ -46,6 +46,7 @@ services:
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./observability/prometheus/rules.yml:/etc/prometheus/rules.yml:ro
+      - ./observability/prometheus/remote-write.password:/etc/prometheus/remote-write.password:ro
       - prometheus-data:/prometheus
 
   grafana:
