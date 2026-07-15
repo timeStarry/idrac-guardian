@@ -13,6 +13,7 @@ export class FanMonitor {
       lastReason: "Starting monitor",
       lastError: null,
       lastUpdatedAt: null,
+      lastSuccessfulAt: null,
       lastSafetyActionAt: null,
       coolSamples: 0,
       quietResumeSamples: 0,
@@ -112,6 +113,7 @@ export class FanMonitor {
 
     this.state.snapshot = snapshot;
     this.state.lastUpdatedAt = now.toISOString();
+    this.state.lastSuccessfulAt = this.state.lastUpdatedAt;
     this.state.lastError = null;
     this.store.record({
       snapshot,

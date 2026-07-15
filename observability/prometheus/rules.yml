@@ -1,0 +1,34 @@
+groups:
+  - name: idrac-guardian
+    rules:
+      - alert: IDRACGuardianDown
+        expr: up{job="idrac-guardian"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: iDRAC Guardian metrics endpoint is unavailable
+
+      - alert: IDRACGuardianCollectionFailed
+        expr: idrac_guardian_collection_error == 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: iDRAC Guardian cannot collect a current snapshot
+
+      - alert: IDRACGuardianCollectionStale
+        expr: time() - idrac_guardian_last_collection_timestamp_seconds > 3 * idrac_guardian_monitor_interval_seconds
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: iDRAC Guardian telemetry is stale
+
+      - alert: IDRACCriticalTemperature
+        expr: max(idrac_guardian_temperature_celsius) >= scalar(idrac_guardian_temperature_threshold_celsius{threshold="critical"})
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: Server temperature reached the configured critical threshold
