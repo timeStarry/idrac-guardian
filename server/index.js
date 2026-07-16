@@ -131,12 +131,24 @@ app.use((error, req, res, next) => {
   res.status(500).json({ error: error.message });
 });
 
-app.listen(config.port, config.host, () => {
-  console.log(`iDRAC Guardian listening on http://${config.host}:${config.port}`);
-});
+const listenHosts = hostsWithLoopback(config.hosts);
+for (const host of listenHosts) {
+  app.listen(config.port, host, () => {
+    console.log(`iDRAC Guardian listening on http://${formatHostForUrl(host)}:${config.port}`);
+  });
+}
 
 function asyncHandler(handler) {
   return (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+}
+
+function hostsWithLoopback(hosts) {
+  const loopbackCovered = hosts.some((host) => host === "127.0.0.1" || host === "0.0.0.0" || host === "::");
+  return loopbackCovered ? hosts : [...hosts, "127.0.0.1"];
+}
+
+function formatHostForUrl(host) {
+  return host.includes(":") ? `[${host}]` : host;
 }
 
 function publicConfig(source) {

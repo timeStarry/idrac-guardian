@@ -26,7 +26,7 @@ sudo ip link set ens192 up
 sudo ip addr add 169.254.0.3/24 dev ens192
 ```
 
-Do not configure a gateway or DNS server on this iDRAC-only NIC. When running on a host that has Tailscale, set `HOST` to that host's Tailscale IPv4 address to avoid listening on every interface.
+Do not configure a gateway or DNS server on this iDRAC-only NIC. When running on a host that has Tailscale, set `HOST` to that host's Tailscale IPv4 address to avoid listening on every interface. Multiple trusted addresses can be separated with commas.
 
 ## Configuration
 
@@ -43,7 +43,7 @@ Important environment variables:
 ```text
 IDRAC_HOST=169.254.0.1
 IDRAC_USER=root
-HOST=127.0.0.1
+HOST=192.168.177.6,100.66.0.6
 DATABASE_PATH=/data/idrac-guardian.sqlite
 NIGHT_START_HOUR=23
 NIGHT_END_HOUR=7
@@ -82,7 +82,7 @@ Prometheus: http://<debian-vm-ip>:9090
 Grafana:    http://<debian-vm-ip>:3000
 ```
 
-All three services listen on `127.0.0.1` by default. For access from a trusted LAN or Tailscale, set `HOST` and `OBSERVABILITY_HOST` to the relevant host IP. Grafana uses the administrator credentials from `.env`; change the default password before the first deployment.
+All three services listen on `127.0.0.1` by default. For access from a trusted LAN or Tailscale, set `HOST` and `OBSERVABILITY_HOST` to the relevant host IP. `HOST` accepts a comma-separated list such as `192.168.177.6,100.66.0.6`; Guardian also keeps its loopback listener for the local Prometheus scrape. Grafana uses the administrator credentials from `.env`; change the default password before the first deployment.
 
 Prometheus scrapes Guardian's in-memory snapshot every 10 seconds. A scrape does not run additional `ipmitool` commands. Exported metrics cover collection health and freshness, temperatures, fan RPM, DCMI power, chassis power state, fan-control state, and configured thresholds. Prometheus and Grafana use separate Docker volumes, with 30 days of Prometheus retention by default; neither replaces or modifies the SQLite history.
 

@@ -21,8 +21,24 @@ const boolFromEnv = (name, fallback) => {
   return ["1", "true", "yes", "on"].includes(raw.toLowerCase());
 };
 
+export const parseHosts = (raw) => {
+  const hosts = [...new Set(String(raw).split(",").map((host) => host.trim()).filter(Boolean))];
+  if (hosts.length === 0) {
+    throw new Error("HOST must contain at least one host");
+  }
+
+  if (hosts.length > 1 && hosts.some((host) => host === "0.0.0.0" || host === "::")) {
+    throw new Error("HOST cannot combine a wildcard address with specific addresses");
+  }
+
+  return hosts;
+};
+
+const hosts = parseHosts(process.env.HOST || "127.0.0.1");
+
 export const config = {
-  host: process.env.HOST || "127.0.0.1",
+  host: hosts.join(","),
+  hosts,
   port: numberFromEnv("PORT", 8730),
   idracHost: process.env.IDRAC_HOST || "169.254.0.1",
   idracUser: process.env.IDRAC_USER || "root",

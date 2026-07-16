@@ -36,8 +36,6 @@ services:
     network_mode: host
     depends_on:
       - idrac-guardian
-    extra_hosts:
-      - "guardian.local:${HOST:-127.0.0.1}"
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus

@@ -26,7 +26,7 @@ sudo ip link set ens192 up
 sudo ip addr add 169.254.0.3/24 dev ens192
 ```
 
-不要在这块 iDRAC 专用网卡上配置网关或 DNS。如果部署主机运行了 Tailscale，建议将 `HOST` 设置为该主机的 Tailscale IPv4 地址，避免服务监听所有网卡。
+不要在这块 iDRAC 专用网卡上配置网关或 DNS。如果部署主机运行了 Tailscale，建议将 `HOST` 设置为该主机的 Tailscale IPv4 地址，避免服务监听所有网卡。多个可信地址可以使用逗号分隔。
 
 ## 配置
 
@@ -43,7 +43,7 @@ cp .env.example .env
 ```text
 IDRAC_HOST=169.254.0.1
 IDRAC_USER=root
-HOST=127.0.0.1
+HOST=192.168.177.6,100.66.0.6
 DATABASE_PATH=/data/idrac-guardian.sqlite
 NIGHT_START_HOUR=23
 NIGHT_END_HOUR=7
@@ -82,7 +82,7 @@ Prometheus: http://<debian-vm-ip>:9090
 Grafana:    http://<debian-vm-ip>:3000
 ```
 
-默认三个服务都只监听 `127.0.0.1`。需要从可信 LAN 或 Tailscale 访问时，将 `HOST` 和 `OBSERVABILITY_HOST` 设置为对应的主机 IP。Grafana 使用 `.env` 中的管理员账号登录；首次部署前应修改默认密码。
+默认三个服务都只监听 `127.0.0.1`。需要从可信 LAN 或 Tailscale 访问时，将 `HOST` 和 `OBSERVABILITY_HOST` 设置为对应的主机 IP。`HOST` 支持逗号分隔，例如 `192.168.177.6,100.66.0.6`；Guardian 会同时保留回环监听，供本机 Prometheus 抓取。Grafana 使用 `.env` 中的管理员账号登录；首次部署前应修改默认密码。
 
 Prometheus 每 10 秒抓取一次 Guardian 的内存快照，抓取本身不会执行额外的 `ipmitool` 命令。指标包括采集状态与新鲜度、温度、风扇转速、DCMI 功耗、机箱电源状态、风扇策略及阈值。Prometheus 和 Grafana 分别使用独立的 Docker 卷，Prometheus 默认保留 30 天；这些数据不会取代或修改 SQLite 历史记录。
 

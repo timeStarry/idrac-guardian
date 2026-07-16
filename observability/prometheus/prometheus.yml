@@ -19,4 +19,4 @@ scrape_configs:
     metrics_path: /metrics
     static_configs:
       - targets:
-          - guardian.local:8730
+          - 127.0.0.1:8730
