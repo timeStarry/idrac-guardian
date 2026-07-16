@@ -4,7 +4,7 @@ services:
     container_name: idrac-guardian
     restart: unless-stopped
     network_mode: host
-    image: registry.cn-heyuan.aliyuncs.com/leo03w/idrac-guardian:${version:-latest}
+    image: idrac-guardian:${version:-latest}
     environment:
       TZ: Asia/Shanghai
       HOST: "${HOST:-127.0.0.1}"
