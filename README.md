@@ -9,6 +9,7 @@ iDRAC Guardian is a local dashboard and guard service for Dell PowerEdge servers
 - Reads chassis power, fan RPM, temperature, power, PSU, FRU, status sensor, and SEL data through `ipmitool`.
 - Provides a compact React dashboard with overview, thermal, power, hardware, and event pages.
 - Records key temperature, fan, and power metrics into SQLite and renders trend charts.
+- Exposes Prometheus metrics at `/metrics` and includes provisioned Prometheus alerts and a Grafana dashboard.
 - Supports four fan-control modes: system control, night mode, aggressive quiet, and manual control.
 - Applies Dell iDRAC raw IPMI fan percentage commands when a managed mode is active.
 - Restores iDRAC automatic fan control when temperatures cross configured release thresholds or sensor reads fail.
@@ -25,7 +26,7 @@ sudo ip link set ens192 up
 sudo ip addr add 169.254.0.3/24 dev ens192
 ```
 
-Do not configure a gateway or DNS server on this iDRAC-only NIC. When running on a host that has Tailscale, set `HOST` to that host's Tailscale IPv4 address to avoid listening on every interface.
+Do not configure a gateway or DNS server on this iDRAC-only NIC. When running on a host that has Tailscale, set `HOST` to that host's Tailscale IPv4 address to avoid listening on every interface. Multiple trusted addresses can be separated with commas.
 
 ## Configuration
 
@@ -42,7 +43,7 @@ Important environment variables:
 ```text
 IDRAC_HOST=169.254.0.1
 IDRAC_USER=root
-HOST=127.0.0.1
+HOST=192.168.177.6,100.66.0.6
 DATABASE_PATH=/data/idrac-guardian.sqlite
 NIGHT_START_HOUR=23
 NIGHT_END_HOUR=7
@@ -56,9 +57,14 @@ RELEASE_TEMP_C=58
 CRITICAL_TEMP_C=65
 COOL_REQUIRED_SAMPLES=10
 MONITOR_INTERVAL_MS=10000
+OBSERVABILITY_HOST=127.0.0.1
+GRAFANA_ADMIN_USER=admin
+GRAFANA_ADMIN_PASSWORD=change-me
 ```
 
-SQLite data is persisted in `./data` through Docker Compose. Existing deployments can keep an old `DATABASE_PATH` if they want to preserve an existing history database during a project rename.
+Compose defaults to Docker Hub proxy image addresses suitable for the current network. Deployments with direct Docker Hub access can set `PROMETHEUS_IMAGE` and `GRAFANA_IMAGE` to the corresponding official image addresses.
+
+SQLite data continues to be persisted in `./data` through Docker Compose. The existing `samples` and `settings` tables, `/api/history`, and React trend charts remain in place, so existing data does not need to be migrated. Existing deployments can keep an old `DATABASE_PATH` if they want to preserve an existing history database during a project rename.
 
 ## Run With Docker
 
@@ -71,7 +77,21 @@ docker compose up -d --build
 Open:
 
 ```text
-http://<debian-vm-ip>:8730
+Dashboard:  http://<debian-vm-ip>:8730
+Prometheus: http://<debian-vm-ip>:9090
+Grafana:    http://<debian-vm-ip>:3000
+```
+
+All three services listen on `127.0.0.1` by default. For access from a trusted LAN or Tailscale, set `HOST` and `OBSERVABILITY_HOST` to the relevant host IP. `HOST` accepts a comma-separated list such as `192.168.177.6,100.66.0.6`; Guardian also keeps its loopback listener for the local Prometheus scrape. Grafana uses the administrator credentials from `.env`; change the default password before the first deployment.
+
+Prometheus scrapes Guardian's in-memory snapshot every 10 seconds. A scrape does not run additional `ipmitool` commands. Exported metrics cover collection health and freshness, temperatures, fan RPM, DCMI power, chassis power state, fan-control state, and configured thresholds. Prometheus and Grafana use separate Docker volumes, with 30 days of Prometheus retention by default; neither replaces or modifies the SQLite history.
+
+Quick checks:
+
+```bash
+curl -sS http://127.0.0.1:8730/metrics | head
+curl -sS http://127.0.0.1:9090/-/ready
+curl -sS http://127.0.0.1:3000/api/health
 ```
 
 ## Agent Deployment Guidance

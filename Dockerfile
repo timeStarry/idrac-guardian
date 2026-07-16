@@ -8,6 +8,13 @@ RUN npm run build
 FROM node:22-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production
+
+#COPY chsrc-x64-linux /usr/bin/chsrc-x64-linux
+#RUN chmod +x /usr/bin/chsrc-x64-linux
+#RUN chsrc-x64-linux set debian bfsu
+
+
+
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ipmitool ca-certificates \
   && rm -rf /var/lib/apt/lists/*

@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { config } from "./config.js";
 import { IpmiClient } from "./ipmi.js";
+import { createMetrics } from "./metrics.js";
 import { FanMonitor } from "./monitor.js";
 import { SampleStore } from "./store.js";
 
@@ -27,6 +28,7 @@ const runtimeConfig = {
   ...readPersistedPolicy(store)
 };
 const monitor = new FanMonitor({ ipmi, config: runtimeConfig, store });
+const metrics = createMetrics({ monitor });
 if (runtimeConfig.autoStartMonitor) {
   monitor.start();
 }
@@ -40,6 +42,12 @@ const extendedCache = {
 
 const app = express();
 app.use(express.json());
+
+app.get("/metrics", asyncHandler(async (req, res) => {
+  res.set("Content-Type", metrics.contentType);
+  res.set("Cache-Control", "no-store");
+  res.send(await metrics.render());
+}));
 
 app.get("/api/config", (req, res) => {
   res.json(publicConfig(runtimeConfig));
@@ -123,12 +131,24 @@ app.use((error, req, res, next) => {
   res.status(500).json({ error: error.message });
 });
 
-app.listen(config.port, config.host, () => {
-  console.log(`iDRAC Guardian listening on http://${config.host}:${config.port}`);
-});
+const listenHosts = hostsWithLoopback(config.hosts);
+for (const host of listenHosts) {
+  app.listen(config.port, host, () => {
+    console.log(`iDRAC Guardian listening on http://${formatHostForUrl(host)}:${config.port}`);
+  });
+}
 
 function asyncHandler(handler) {
   return (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+}
+
+function hostsWithLoopback(hosts) {
+  const loopbackCovered = hosts.some((host) => host === "127.0.0.1" || host === "0.0.0.0" || host === "::");
+  return loopbackCovered ? hosts : [...hosts, "127.0.0.1"];
+}
+
+function formatHostForUrl(host) {
+  return host.includes(":") ? `[${host}]` : host;
 }
 
 function publicConfig(source) {
